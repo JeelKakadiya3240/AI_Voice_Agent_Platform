@@ -4,7 +4,7 @@
 
 This API lets you embed a **voice-powered AI ordering assistant** into any website. Visitors can speak or type to place restaurant orders — same AI flow as a real phone call, no Twilio or phone number needed.
 
-**Base URL:** `https://your-server-url.com` (replace with your deployed server URL or ngrok URL)
+**Base URL:** `https://res-ai-chi.vercel.app`
 
 ---
 
@@ -13,7 +13,7 @@ This API lets you embed a **voice-powered AI ordering assistant** into any websi
 ### 1. Start a session
 
 ```javascript
-const res = await fetch('https://your-server-url.com/api/demo/start', {
+const res = await fetch('https://res-ai-chi.vercel.app/api/demo/start', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' }
 });
@@ -26,7 +26,7 @@ const data = await res.json();
 ### 2. Send user messages
 
 ```javascript
-const res = await fetch('https://your-server-url.com/api/demo/chat', {
+const res = await fetch('https://res-ai-chi.vercel.app/api/demo/chat', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
@@ -45,7 +45,7 @@ const data = await res.json();
 
 ```javascript
 if (data.audioUrl) {
-  const audio = new Audio('https://your-server-url.com' + data.audioUrl);
+  const audio = new Audio('https://res-ai-chi.vercel.app' + data.audioUrl);
   audio.play();
 }
 ```
@@ -53,7 +53,7 @@ if (data.audioUrl) {
 ### 4. End session (cleanup)
 
 ```javascript
-await fetch('https://your-server-url.com/api/demo/end', {
+await fetch('https://res-ai-chi.vercel.app/api/demo/end', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ sessionId: 'demo_abc123...' })
@@ -177,7 +177,7 @@ End and cleanup a demo session.
 
 ```html
 <script>
-const API_BASE = 'https://your-server-url.com';
+const API_BASE = 'https://res-ai-chi.vercel.app';
 let sessionId = null;
 
 // Start a session
@@ -323,8 +323,14 @@ app.use(cors({ origin: 'https://your-website.com' }));
 
 ---
 
-## Deployment Notes
+## Deployment
 
-- Server must be accessible from the internet (deploy on Vercel, Railway, Render, etc. or use ngrok for testing)
-- `OPENAI_API_KEY` must be set in the server's environment
-- Audio URLs are relative paths — prepend your server's base URL when calling from an external site
+The API is deployed on Vercel at:
+
+```
+https://res-ai-chi.vercel.app
+```
+
+- Dashboard: `https://res-ai-chi.vercel.app/` (order management)
+- Demo API: `https://res-ai-chi.vercel.app/api/demo/...` (voice ordering)
+- Audio URLs are relative paths — prepend `https://res-ai-chi.vercel.app` when calling from an external site
