@@ -15,11 +15,17 @@ const menuRoutes = require('./routes/menu');
 const orderRoutes = require('./routes/orders');
 const voiceRoutes = require('./routes/voice');
 const conversationRoutes = require('./routes/conversations');
+const demoRoutes = require('./routes/demo');
 
 app.use('/api/menu', menuRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/voice', voiceRoutes);
 app.use('/api/conversations', conversationRoutes);
+app.use('/api/demo', demoRoutes);
+
+// Serve static files (demo frontend)
+const path = require('path');
+app.use('/public', express.static(path.join(__dirname, '../public')));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -34,7 +40,8 @@ app.get('/', (req, res) => {
       menu: '/api/menu',
       orders: '/api/orders',
       voice: '/api/voice',
-      conversations: '/api/conversations'
+      conversations: '/api/conversations',
+      demo: '/api/demo'
     }
   });
 });

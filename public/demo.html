@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restaurant AI — Voice Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #242835;
+      --border: #2e3345;
+      --accent: #6c63ff;
+      --accent-hover: #7f78ff;
+      --accent-glow: rgba(108, 99, 255, .35);
+      --green: #34d399;
+      --red: #f87171;
+      --text: #e4e6f0;
+      --text-muted: #8b8fa3;
+      --user-bg: #2d3250;
+      --bot-bg: #1e2235;
+      --radius: 14px;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      letter-spacing: -.02em;
+    }
+    header .badge {
+      font-size: .7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 580px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 0 12px;
+    }
+
+    /* ── Chat area ── */
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      line-height: 1.55;
+      font-size: .92rem;
+      animation: fadeUp .25s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--bot-bg);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-bg);
+      border-bottom-right-radius: 4px;
+    }
+    .msg .label {
+      font-size: .7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      margin-bottom: 4px;
+      color: var(--text-muted);
+    }
+    .msg.bot .label { color: var(--accent); }
+    .msg.user .label { color: var(--green); }
+
+    .msg .intent-tag {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: .65rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--surface2);
+      color: var(--text-muted);
+    }
+
+    /* Cart summary */
+    #cart-bar {
+      display: none;
+      padding: 10px 16px;
+      margin: 0 0 8px;
+      border-radius: 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      font-size: .82rem;
+      color: var(--text-muted);
+    }
+    #cart-bar strong { color: var(--text); }
+
+    /* ── Controls ── */
+    .controls {
+      padding: 16px 0 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    #mic-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .2s;
+      box-shadow: 0 0 0 0 var(--accent-glow);
+    }
+    #mic-btn:hover { background: var(--accent-hover); }
+    #mic-btn.listening {
+      background: var(--red);
+      box-shadow: 0 0 0 12px rgba(248, 113, 113, .2);
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 8px rgba(248, 113, 113, .18); }
+      50%     { box-shadow: 0 0 0 16px rgba(248, 113, 113, .08); }
+    }
+    #mic-btn:disabled { opacity: .4; cursor: not-allowed; }
+    #mic-btn svg { width: 28px; height: 28px; }
+
+    #status {
+      font-size: .78rem;
+      color: var(--text-muted);
+      text-align: center;
+      min-height: 20px;
+    }
+
+    .text-input-row {
+      display: flex;
+      width: 100%;
+      gap: 8px;
+    }
+    #text-input {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: .88rem;
+      outline: none;
+    }
+    #text-input:focus { border-color: var(--accent); }
+    #send-btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: .85rem;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    #send-btn:hover { background: var(--accent-hover); }
+    #send-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    #new-session-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: .78rem;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    #new-session-btn:hover { border-color: var(--accent); color: var(--text); }
+
+    .or-divider {
+      font-size: .75rem;
+      color: var(--text-muted);
+    }
+
+    /* Start overlay */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity .3s ease;
+    }
+    .overlay-content {
+      text-align: center;
+      max-width: 380px;
+      padding: 0 24px;
+    }
+    .overlay-icon {
+      margin: 0 auto 20px;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: var(--surface2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+    }
+    .overlay-content h2 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .overlay-content p {
+      font-size: .9rem;
+      color: var(--text-muted);
+      margin-bottom: 28px;
+      line-height: 1.5;
+    }
+    #start-demo-btn {
+      padding: 14px 40px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, transform .15s;
+    }
+    #start-demo-btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    /* Scrollbar */
+    #chat::-webkit-scrollbar { width: 5px; }
+    #chat::-webkit-scrollbar-track { background: transparent; }
+    #chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* Thinking indicator */
+    .thinking { display: flex; gap: 5px; padding: 14px 18px; }
+    .thinking span {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted);
+      animation: dot 1.2s infinite;
+    }
+    .thinking span:nth-child(2) { animation-delay: .2s; }
+    .thinking span:nth-child(3) { animation-delay: .4s; }
+    @keyframes dot {
+      0%,80%,100% { opacity: .3; transform: scale(.8); }
+      40% { opacity: 1; transform: scale(1.1); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Start overlay — user click unlocks browser audio autoplay -->
+<div id="start-overlay">
+  <div class="overlay-content">
+    <div class="overlay-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="48" height="48">
+        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" y1="19" x2="12" y2="23"/>
+        <line x1="8" y1="23" x2="16" y2="23"/>
+      </svg>
+    </div>
+    <h2>Restaurant AI Voice Demo</h2>
+    <p>Experience our AI ordering assistant. Speak or type to place an order.</p>
+    <button id="start-demo-btn">Start Demo</button>
+  </div>
+</div>
+
+<header>
+  <h1>Restaurant AI Voice Demo</h1>
+  <span class="badge">Live</span>
+</header>
+
+<div class="container">
+  <div id="chat"></div>
+  <div id="cart-bar"></div>
+
+  <div class="controls">
+    <div id="status">Press the mic or type to start ordering</div>
+
+    <div class="btn-row">
+      <button id="mic-btn" title="Hold to speak">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="23"/>
+          <line x1="8" y1="23" x2="16" y2="23"/>
+        </svg>
+      </button>
+      <button id="new-session-btn">New session</button>
+    </div>
+
+    <span class="or-divider">or type below</span>
+
+    <div class="text-input-row">
+      <input id="text-input" type="text" placeholder="Type your message..." autocomplete="off" />
+      <button id="send-btn">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = window.location.origin + '/api/demo';
+
+  const chatEl    = document.getElementById('chat');
+  const cartBar   = document.getElementById('cart-bar');
+  const statusEl  = document.getElementById('status');
+  const micBtn    = document.getElementById('mic-btn');
+  const textInput = document.getElementById('text-input');
+  const sendBtn   = document.getElementById('send-btn');
+  const newBtn    = document.getElementById('new-session-btn');
+
+  let sessionId = null;
+  let busy = false;
+  let recognition = null;
+
+  // ── Speech Recognition setup ──
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+
+    recognition.onresult = (e) => {
+      const transcript = e.results[0][0].transcript;
+      micBtn.classList.remove('listening');
+      statusEl.textContent = '';
+      sendMessage(transcript);
+    };
+
+    recognition.onerror = (e) => {
+      micBtn.classList.remove('listening');
+      if (e.error === 'no-speech') {
+        statusEl.textContent = "Didn't catch that — try again";
+      } else {
+        statusEl.textContent = 'Mic error: ' + e.error;
+      }
+    };
+
+    recognition.onend = () => {
+      micBtn.classList.remove('listening');
+    };
+  } else {
+    micBtn.disabled = true;
+    micBtn.title = 'Speech recognition not supported in this browser';
+    statusEl.textContent = 'Speech recognition not supported — use text input';
+  }
+
+  // ── Mic button ──
+  micBtn.addEventListener('click', () => {
+    if (busy || !recognition) return;
+    if (micBtn.classList.contains('listening')) {
+      recognition.stop();
+      micBtn.classList.remove('listening');
+      return;
+    }
+    stopSpeaking();
+    micBtn.classList.add('listening');
+    statusEl.textContent = 'Listening...';
+    recognition.start();
+  });
+
+  // ── Text input ──
+  sendBtn.addEventListener('click', () => {
+    const text = textInput.value.trim();
+    if (text && !busy) {
+      textInput.value = '';
+      sendMessage(text);
+    }
+  });
+  textInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !busy) {
+      const text = textInput.value.trim();
+      if (text) { textInput.value = ''; sendMessage(text); }
+    }
+  });
+
+  // ── New session ──
+  newBtn.addEventListener('click', startSession);
+
+  // ── Start session ──
+  async function startSession() {
+    chatEl.innerHTML = '';
+    cartBar.style.display = 'none';
+    statusEl.textContent = 'Starting session...';
+    setBusy(true);
+
+    try {
+      const res = await fetch(API + '/start', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+      const data = await res.json();
+      sessionId = data.sessionId;
+      appendMsg('bot', data.reply);
+      playAudio(data.audioUrl, data.reply);
+      statusEl.textContent = 'Press the mic or type to start ordering';
+    } catch (err) {
+      statusEl.textContent = 'Failed to start session';
+      console.error(err);
+    }
+    setBusy(false);
+  }
+
+  // ── Send message ──
+  async function sendMessage(text) {
+    if (!sessionId) await startSession();
+    if (!sessionId) return;
+
+    appendMsg('user', text);
+    showThinking();
+    setBusy(true);
+    statusEl.textContent = 'Processing...';
+
+    try {
+      const res = await fetch(API + '/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId, text }),
+      });
+
+      if (res.status === 404) {
+        removeThinking();
+        statusEl.textContent = 'Session expired — starting new session';
+        await startSession();
+        setBusy(false);
+        return;
+      }
+
+      const data = await res.json();
+
+      if (data.error && res.status >= 400) {
+        removeThinking();
+        statusEl.textContent = data.error;
+        setBusy(false);
+        return;
+      }
+
+      removeThinking();
+      appendMsg('bot', data.reply, data.intent);
+      playAudio(data.audioUrl, data.reply);
+      updateCart(data.cartSummary);
+      statusEl.textContent = '';
+    } catch (err) {
+      removeThinking();
+      statusEl.textContent = 'Network error — try again';
+      console.error(err);
+    }
+    setBusy(false);
+  }
+
+  // ── UI helpers ──
+  function appendMsg(role, text, intent) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + role;
+    let html = `<div class="label">${role === 'bot' ? 'AI Assistant' : 'You'}</div>`;
+    html += `<div>${text}</div>`;
+    if (intent) html += `<span class="intent-tag">${intent}</span>`;
+    div.innerHTML = html;
+    chatEl.appendChild(div);
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+
+  function showThinking() {
+    const div = document.createElement('div');
+    div.className = 'msg bot thinking-msg';
+    div.innerHTML = '<div class="thinking"><span></span><span></span><span></span></div>';
+    chatEl.appendChild(div);
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+
+  function removeThinking() {
+    const t = chatEl.querySelector('.thinking-msg');
+    if (t) t.remove();
+  }
+
+  function updateCart(summary) {
+    if (!summary || !summary.items || summary.items.length === 0) {
+      cartBar.style.display = 'none';
+      return;
+    }
+    cartBar.style.display = 'block';
+    cartBar.innerHTML = `<strong>Cart:</strong> ${summary.items_text} &mdash; <strong>$${summary.total}</strong>`;
+  }
+
+  let currentAudio = null;
+  let currentUtterance = null;
+
+  function stopSpeaking() {
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    currentUtterance = null;
+  }
+
+  function playAudio(url, text) {
+    stopSpeaking();
+
+    if (url) {
+      const audio = new Audio(url);
+      currentAudio = audio;
+      audio.play().catch(() => {
+        // ElevenLabs audio failed — fall back to browser TTS
+        speakWithBrowserTTS(text);
+      });
+      return;
+    }
+
+    // No server audio — use browser TTS
+    speakWithBrowserTTS(text);
+  }
+
+  let bestVoice = null;
+
+  function pickBestVoice() {
+    if (bestVoice) return bestVoice;
+    const voices = speechSynthesis.getVoices();
+    if (!voices.length) return null;
+
+    // Priority order: natural-sounding female US English voices
+    const priority = [
+      v => v.name.includes('Samantha'),                          // macOS Samantha (natural)
+      v => v.name.includes('Karen'),                             // macOS Karen
+      v => v.name.includes('Google US English') && !v.name.includes('Male'),
+      v => v.name.includes('Microsoft Zira'),                    // Windows Zira
+      v => v.name.includes('Microsoft Jenny'),                   // Windows Jenny
+      v => v.lang === 'en-US' && v.localService,                 // Any local en-US
+      v => v.lang.startsWith('en') && v.localService,            // Any local English
+      v => v.lang.startsWith('en'),                              // Any English
+    ];
+
+    for (const test of priority) {
+      const match = voices.find(test);
+      if (match) { bestVoice = match; return match; }
+    }
+    return voices[0];
+  }
+
+  function speakWithBrowserTTS(text) {
+    if (!text || !window.speechSynthesis) return;
+
+    // Chrome bug: cancel any previous speech first
+    speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.95;
+    utterance.pitch = 1.05;
+
+    const voice = pickBestVoice();
+    if (voice) utterance.voice = voice;
+
+    utterance.onend = () => { currentUtterance = null; };
+    utterance.onerror = () => { currentUtterance = null; };
+
+    currentUtterance = utterance;
+    speechSynthesis.speak(utterance);
+  }
+
+  // Pre-load voices (some browsers fire this async)
+  if (window.speechSynthesis) {
+    speechSynthesis.getVoices();
+    speechSynthesis.onvoiceschanged = () => {
+      bestVoice = null;
+      pickBestVoice();
+    };
+  }
+
+  function setBusy(val) {
+    busy = val;
+    micBtn.disabled = val;
+    sendBtn.disabled = val;
+    textInput.disabled = val;
+  }
+
+  // Show start overlay — user click unlocks audio autoplay in browsers
+  const overlay = document.getElementById('start-overlay');
+  const startDemoBtn = document.getElementById('start-demo-btn');
+  startDemoBtn.addEventListener('click', async () => {
+    overlay.style.opacity = '0';
+    setTimeout(() => { overlay.style.display = 'none'; }, 300);
+    await startSession();
+  });
+</script>
+</body>
+</html>
