@@ -16,7 +16,6 @@ const {
   getCartItemsForOrder,
   setCustomerInfo,
   getCustomerInfo,
-  isCustomerInfoComplete,
   CartStatus
 } = require('../services/cartState');
 const openaiTts = require('../services/openaiTts');
@@ -278,7 +277,6 @@ async function handleProvideInfo(sessionId, speechResult, history) {
   const extracted = await extractCustomerInfo(speechResult);
 
   if (extracted.name) setCustomerInfo(sessionId, extracted.name, customerInfo.phone);
-  if (extracted.phone) setCustomerInfo(sessionId, customerInfo.name, extracted.phone);
 
   const updated = getCustomerInfo(sessionId);
 
@@ -287,15 +285,10 @@ async function handleProvideInfo(sessionId, speechResult, history) {
     history.push({ role: 'assistant', content: reply, intent: 'asking_name' });
     return reply;
   }
-  if (!updated.phone) {
-    const reply = `Thank you, ${updated.name}. What's your phone number?`;
-    history.push({ role: 'assistant', content: reply, intent: 'asking_phone' });
-    return reply;
-  }
 
   const summary = getCartSummary(sessionId);
   updateCartStatus(sessionId, CartStatus.CONFIRMATION);
-  const reply = `Perfect! So your order is: ${summary.items_text}. Is that correct?`;
+  const reply = `Thanks, ${updated.name}! So your order is: ${summary.items_text}. Is that correct?`;
   history.push({ role: 'assistant', content: reply, intent: 'order_summary' });
   return reply;
 }
@@ -391,23 +384,18 @@ async function handleConfirmOrder(sessionId, speechResult, history, cart, cartIt
     return reply;
   }
 
-  // Not in confirmation yet — collect info first
+  // Not in confirmation yet — collect name only (demo flow skips phone)
   const customerInfo = getCustomerInfo(sessionId);
-  if (!isCustomerInfoComplete(sessionId)) {
+  if (!customerInfo.name) {
     updateCartStatus(sessionId, CartStatus.COLLECTING_INFO);
-    if (!customerInfo.name) {
-      const reply = 'Great! Before I confirm your order, may I have your name, please?';
-      history.push({ role: 'assistant', content: reply, intent: 'asking_name' });
-      return reply;
-    }
-    const reply = `Thank you, ${customerInfo.name}. What's your phone number?`;
-    history.push({ role: 'assistant', content: reply, intent: 'asking_phone' });
+    const reply = 'Great! Before I confirm your order, may I have your name, please?';
+    history.push({ role: 'assistant', content: reply, intent: 'asking_name' });
     return reply;
   }
 
   const summary = getCartSummary(sessionId);
   updateCartStatus(sessionId, CartStatus.CONFIRMATION);
-  const reply = `Perfect! So your order is: ${summary.items_text}. Is that correct?`;
+  const reply = `Thanks, ${customerInfo.name}! So your order is: ${summary.items_text}. Is that correct?`;
   history.push({ role: 'assistant', content: reply, intent: 'order_summary' });
   return reply;
 }
