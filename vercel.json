@@ -16,6 +16,10 @@
       "dest": "/server/index.js"
     },
     {
+      "src": "/mcp(/.*)?",
+      "dest": "/server/index.js"
+    },
+    {
       "src": "/health",
       "dest": "/server/index.js"
     },

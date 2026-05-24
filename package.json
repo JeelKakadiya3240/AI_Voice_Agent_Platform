@@ -25,7 +25,9 @@
     "twilio": "^4.19.0",
     "openai": "^4.20.1",
     "uuid": "^9.0.1",
-    "fuse.js": "^7.0.0"
+    "fuse.js": "^7.0.0",
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "zod": "^3.23.8"
   },
   "devDependencies": {
     "nodemon": "^3.0.2",

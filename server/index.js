@@ -23,6 +23,46 @@ app.use('/api/voice', voiceRoutes);
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/demo', demoRoutes);
 
+// MCP (Model Context Protocol) endpoint — exposes restaurant ordering as tools
+// for Claude Desktop, Claude.ai, Claude Code, and any other MCP-capable client.
+// Streamable HTTP transport in stateless mode (one server per request) keeps
+// this compatible with Vercel serverless functions.
+const { createMcpServer } = require('./mcp/server');
+
+async function handleMcpRequest(req, res) {
+  let server;
+  let transport;
+  try {
+    const { StreamableHTTPServerTransport } = await import(
+      '@modelcontextprotocol/sdk/server/streamableHttp.js'
+    );
+    server = await createMcpServer();
+    transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: undefined, // stateless: each request is independent
+      enableJsonResponse: true,
+    });
+    res.on('close', () => {
+      try { transport.close(); } catch (_) {}
+      try { server.close(); } catch (_) {}
+    });
+    await server.connect(transport);
+    await transport.handleRequest(req, res, req.method === 'POST' ? req.body : undefined);
+  } catch (err) {
+    console.error('[MCP] handler error:', err);
+    if (!res.headersSent) {
+      res.status(500).json({
+        jsonrpc: '2.0',
+        error: { code: -32603, message: 'Internal MCP server error' },
+        id: null,
+      });
+    }
+  }
+}
+
+app.post('/mcp', handleMcpRequest);
+app.get('/mcp', handleMcpRequest);
+app.delete('/mcp', handleMcpRequest);
+
 // Serve static files (demo frontend)
 const path = require('path');
 app.use('/public', express.static(path.join(__dirname, '../public')));
@@ -34,14 +74,15 @@ app.get('/health', (req, res) => {
 
 // Root endpoint
 app.get('/', (req, res) => {
-  res.json({ 
+  res.json({
     message: 'Restaurant AI Agent API',
     endpoints: {
       menu: '/api/menu',
       orders: '/api/orders',
       voice: '/api/voice',
       conversations: '/api/conversations',
-      demo: '/api/demo'
+      demo: '/api/demo',
+      mcp: '/mcp'
     }
   });
 });
